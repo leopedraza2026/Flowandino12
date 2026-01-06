@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flow Andino - Moda Online (Realtime)</title>
+    <style>
+        /* --- Estilos Generales --- */
+        :root {
+            --primary: #D97757;
+            --secondary: #2C3E50;
+            --accent: #F4A261;
+            --bg-light: #FDFBF7;
+            --white: #ffffff;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: var(--bg-light); color: #333; line-height: 1.6; display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* --- Navegación --- */
+        header { background-color: var(--secondary); color: var(--white); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--accent); cursor: pointer; }
+        nav ul { list-style: none; display: flex; gap: 1.5rem; }
+        nav a { color: var(--white); text-decoration: none; cursor: pointer; font-size: 0.95rem; }
+        nav a:hover { color: var(--accent); }
+        .btn-login { background-color: var(--primary); padding: 0.5rem 1rem; border-radius: 4px; color: white; font-weight: bold; }
+
+        /* --- Vistas --- */
+        main { flex: 1; padding: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .view-section { display: none; animation: fadeIn 0.5s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Landing --- */
+        #landing-view { text-align: center; padding: 4rem 1rem; }
+        .hero-title { font-size: 3rem; margin-bottom: 1rem; color: var(--secondary); }
+        .hero-quote { font-style: italic; color: #666; margin-bottom: 2rem; }
+        .whatsapp-btn { background: #25D366; color: white; padding: 0.8rem 1.5rem; border-radius: 50px; text-decoration: none; display: inline-block; margin-top: 1rem; font-weight: bold; }
+
+        /* --- Tienda --- */
+        .shop-filters { background: white; padding: 1rem; border-radius: 8px; box-shadow: var(--shadow); margin-bottom: 2rem; display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+        .filter-group { display: flex; flex-direction: column; gap: 0.3rem; min-width: 200px; }
+        .filter-select { padding: 0.6rem; border: 1px solid #ddd; border-radius: 4px; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2rem; }
+        .product-card { background: var(--white); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow); transition: transform 0.2s; display: flex; flex-direction: column; }
+        .product-card:hover { transform: translateY(-5px); }
+        .product-img { width: 100%; height: 300px; object-fit: cover; background-color: #eee; }
+        .product-info { padding: 1rem; flex: 1; display: flex; flex-direction: column; }
+        .product-badges { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .badge { font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 4px; background: #eee; text-transform: uppercase; }
+        .badge.dept { background-color: #E0F7FA; color: #006064; }
+        .badge.cat { background-color: #FFF3E0; color: #E65100; }
+        .product-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 0.5rem; }
+        .product-price { color: var(--primary); font-size: 1.2rem; font-weight: bold; margin-bottom: 1rem; }
+        
+        /* Botón de Contacto */
+        .btn-contact-seller {
+            margin-top: auto;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+        .btn-contact-seller:hover { background-color: #34495e; }
+
+        /* --- Login & Formularios --- */
+        .form-group { margin-bottom: 1rem; text-align: left; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 4px; }
+        .btn-primary { background-color: var(--primary); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 4px; cursor: pointer; width: 100%; font-size: 1rem; font-weight: bold; }
+        .btn-primary:hover { opacity: 0.9; }
+        
+        .login-container { max-width: 400px; margin: 3rem auto; background: var(--white); padding: 2rem; border-radius: 8px; box-shadow: var(--shadow); text-align: center; }
+
+        /* --- Dashboard --- */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+        @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } }
+        
+        .panel-card { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: var(--shadow); margin-bottom: 2rem; }
+        .panel-card h3 { border-bottom: 2px solid #eee; padding-bottom: 0.5rem; margin-bottom: 1rem; color: var(--secondary); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: var(--secondary); color: white; }
+        
+        .btn-edit { background-color: #3498db; color: white; border: none; padding: 0.3rem 0.8rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem; margin-right: 5px; }
+        .btn-delete { background-color: var(--danger); color: white; border: none; padding: 0.3rem 0.8rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+
+        /* --- Modal --- */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 200; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 2rem; border-radius: 8px; width: 90%; max-width: 500px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 1.5rem; cursor: pointer; }
+        .image-upload-container { border: 2px dashed #ddd; padding: 1rem; text-align: center; border-radius: 8px; margin-bottom: 1rem; }
+        #img-preview { max-width: 100%; max-height: 200px; margin-top: 10px; display: none; border-radius: 4px; }
+
+        /* --- Toast --- */
+        .toast { position: fixed; bottom: 20px; right: 20px; background: var(--secondary); color: white; padding: 1rem 2rem; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); opacity: 0; transition: all 0.3s; z-index: 1000; transform: translateY(20px); }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        /* --- Contact Info Box --- */
+        .contact-info-box {
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+        }
+        .contact-info-box.show { display: block; animation: fadeIn 0.3s; }
+
+        footer { text-align: center; padding: 1.5rem; background: var(--secondary); color: #aaa; margin-top: auto; font-size: 0.8rem; }
+        
+        .empty-state { text-align: center; padding: 2rem; color: #999; font-style: italic; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" onclick="app.navigate('landing')">FLOW ANDINO</div>
+        <nav>
+            <ul>
+                <li><a onclick="app.navigate('landing')">Inicio</a></li>
+                <li><a onclick="app.navigate('shop')">Tienda</a></li>
+                <li id="nav-dashboard" style="display:none;"><a onclick="app.navigate('dashboard')">Panel</a></li>
+                <li id="nav-login"><a class="btn-login" onclick="app.navigate('login')">Acceso</a></li>
+                <li id="nav-logout" style="display:none;"><a onclick="app.auth.logout()">Salir</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- LANDING -->
+        <section id="landing-view" class="view-section active">
+            <h1 class="hero-title">Bienvenido a Flow Andino</h1>
+            <p class="hero-quote">"La moda no es solo ropa, es la forma en que contamos nuestra historia al mundo."</p>
+            <br>
+            <button class="btn-primary" style="width: auto; padding: 1rem 2rem;" onclick="app.navigate('shop')">Ver Catálogo</button>
+            <div class="panel-card" style="display: inline-block; margin-top: 2rem;">
+                <h3>¿Quieres vender con nosotros?</h3>
+                <p>Únete a nuestra red de vendedores.</p>
+                <a href="https://wa.me/59161348083" target="_blank" class="whatsapp-btn">📱 Marcar al 61348083</a>
+            </div>
+        </section>
+
+        <!-- TIENDA -->
+        <section id="shop-view" class="view-section">
+            <div class="shop-filters">
+                <div class="filter-group">
+                    <label>📍 Departamento</label>
+                    <select id="filter-dept" class="filter-select" onchange="app.products.renderShop()">
+                        <option value="Todos">Todos</option>
+                        <option value="La Paz">La Paz</option>
+                        <option value="Santa Cruz">Santa Cruz</option>
+                        <option value="Cochabamba">Cochabamba</option>
+                        <option value="Oruro">Oruro</option>
+                        <option value="Potosí">Potosí</option>
+                        <option value="Chuquisaca">Chuquisaca</option>
+                        <option value="Tarija">Tarija</option>
+                        <option value="Beni">Beni</option>
+                        <option value="Pando">Pando</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>👕 Prenda</label>
+                    <select id="filter-cat" class="filter-select" onchange="app.products.renderShop()">
+                        <option value="Todos">Todas</option>
+                        <option value="Ropa General">General</option>
+                        <option value="Blusas">Blusas</option>
+                        <option value="Poleras">Poleras</option>
+                        <option value="Pantalones">Pantalones</option>
+                        <option value="Vestidos">Vestidos</option>
+                        <option value="Chompas">Chompas</option>
+                    </select>
+                </div>
+            </div>
+            <div id="shop-container" class="products-grid"></div>
+            <div id="shop-empty" class="empty-state" style="display:none;">No hay productos que coincidan con tu búsqueda.</div>
+        </section>
+
+        <!-- LOGIN -->
+        <section id="login-view" class="view-section">
+            <div class="login-container">
+                <h2>Acceso Vendedores</h2>
+                <div class="form-group"><label>Usuario</label><input type="text" id="login-user"></div>
+                <div class="form-group"><label>Contraseña</label><input type="password" id="login-pass"></div>
+                <button class="btn-primary" onclick="app.auth.login()">Ingresar</button>
+                <!-- AQUÍ CAMBIAMOS EL TEXTO DE AYUDA -->
+                <p style="margin-top:1rem; font-size:0.9rem; color:#666;">(Demo: admin / 1234)</p>
+            </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard-view" class="view-section">
+            <div class="dashboard-grid">
+                <!-- COLUMNA IZQUIERDA: PERFIL Y OPCIONES -->
+                <div class="sidebar">
+                    
+                    <!-- Panel de Perfil (Para Vendedores) -->
+                    <div id="profile-panel" class="panel-card" style="display:none;">
+                        <h3>👤 Mi Perfil</h3>
+                        <p style="font-size:0.8rem; color:#666; margin-bottom:10px;">Actualiza tus datos para que los clientes te contacten.</p>
+                        <div class="form-group">
+                            <label>Teléfono / WhatsApp</label>
+                            <input type="text" id="profile-phone" placeholder="Ej: 70012345">
+                        </div>
+                        <div class="form-group">
+                            <label>Dirección / Ciudad</label>
+                            <input type="text" id="profile-address" placeholder="Ej: Calle 10, Zona Sur">
+                        </div>
+                        <button class="btn-primary" onclick="app.auth.updateProfile()">Guardar Perfil</button>
+
+                        <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid #eee;">
+                        
+                        <h4>🔒 Cambiar Contraseña</h4>
+                        <div class="form-group" style="margin-top:10px;">
+                            <input type="password" id="pass-current" placeholder="Contraseña actual" style="margin-bottom:5px;">
+                            <input type="password" id="pass-new" placeholder="Nueva contraseña">
+                        </div>
+                        <button class="btn-primary" style="background-color: var(--secondary);" onclick="app.auth.updatePassword()">Cambiar</button>
+                    </div>
+
+                    <!-- Panel de Admin -->
+                    <div id="admin-panel" class="panel-card" style="display:none;">
+                        <h3>⚙️ Administrador</h3>
+                        <h4>Crear Vendedor</h4>
+                        <div class="form-group"><input type="text" id="new-seller-user" placeholder="Usuario"></div>
+                        <div class="form-group"><input type="text" id="new-seller-pass" placeholder="Contraseña"></div>
+                        <button class="btn-primary" onclick="app.admin.createSeller()">Crear</button>
+                        
+                        <h4 style="margin-top:1rem;">Vendedores</h4>
+                        <ul id="sellers-list-ul" style="list-style:none; padding:0; margin-top:0.5rem; font-size:0.9rem;"></ul>
+                    </div>
+                </div>
+
+                <!-- COLUMNA DERECHA: PRODUCTOS -->
+                <div class="content">
+                    <div class="panel-card" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>📦 Mis Productos</h3>
+                        <button class="btn-primary" style="width:auto;" onclick="app.products.openModal()">+ Agregar Ropa</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table id="my-products-table">
+                            <thead><tr><th>Imagen</th><th>Producto</th><th>Precio</th><th>Acciones</th></tr></thead>
+                            <tbody id="my-products-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="dash-empty" class="empty-state" style="display:none;">No has agregado productos aún.</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 Flow Andino. Conexión en tiempo real activa.</p>
+    </footer>
+
+    <!-- MODAL PRODUCTO -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="app.products.closeModal()">&times;</span>
+            <h3 id="modal-title">Agregar Ropa</h3>
+            <input type="hidden" id="prod-id">
+            
+            <div class="form-group">
+                <label>Imagen</label>
+                <div class="image-upload-container">
+                    <input type="file" id="prod-img-file" accept="image/*" onchange="app.products.handleImageUpload(this)">
+                    <small>Selecciona foto de galería</small>
+                    <img id="img-preview" src="" alt="Vista previa">
+                </div>
+                <input type="hidden" id="prod-img-data">
+            </div>
+            <div class="form-group"><label>Nombre</label><input type="text" id="prod-name" placeholder="Ej: Vestido Floral"></div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1">
+                    <label>Depto</label>
+                    <select id="prod-dept">
+                        <option value="La Paz">La Paz</option><option value="Santa Cruz">Santa Cruz</option><option value="Cochabamba">Cochabamba</option><option value="Oruro">Oruro</option><option value="Potosí">Potosí</option><option value="Chuquisaca">Chuquisaca</option><option value="Tarija">Tarija</option><option value="Beni">Beni</option><option value="Pando">Pando</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>Tipo</label>
+                    <select id="prod-cat">
+                        <option value="Ropa General">General</option><option value="Blusas">Blusas</option><option value="Poleras">Poleras</option><option value="Pantalones">Pantalones</option><option value="Vestidos">Vestidos</option><option value="Chompas">Chompas</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group"><label>Precio (Bs)</label><input type="number" id="prod-price" placeholder="0.00"></div>
+            <button class="btn-primary" onclick="app.products.save()">Guardar</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Mensaje</div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, push, onValue, remove, update, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyDaP50Y6GRMTARrLpsMjcge4eAXDINwYwM",
+            authDomain: "mybase-ee172.firebaseapp.com",
+            projectId: "mybase-ee172",
+            storageBucket: "mybase-ee172.firebasestorage.app",
+            messagingSenderId: "1047925798522",
+            appId: "1:1047925798522:web:25e4f3042c4f94e0222dc3",
+            measurementId: "G-02N2M9WB33"
+        };
+
+        // Inicializar Firebase
+        const firebaseApp = initializeApp(firebaseConfig);
+        const db = getDatabase(firebaseApp);
+
+        /* --- 1. LÓGICA DE LA APP --- */
+        const app = {
+            currentUser: null,
+            listeners: [], // Para guardar referencias a los listeners y desconectarlos si es necesario
+
+            init: async () => {
+                try {
+                    // Verificar si existe usuario admin
+                    const adminRef = ref(db, 'users');
+                    const snapshot = await get(adminRef);
+                    
+                    let adminKey = null;
+                    
+                    if (snapshot.exists()) {
+                        snapshot.forEach(childSnapshot => {
+                            if (childSnapshot.val().username === 'admin') {
+                                adminKey = childSnapshot.key;
+                            }
+                        });
+                    }
+
+                    if (adminKey) {
+                        // Si existe el usuario admin, forzamos su contraseña a '1234' para asegurar la configuración
+                        await update(ref(db, 'users/' + adminKey), { 
+                            role: 'admin', 
+                            phone: '59161348083', 
+                            address: 'Oficina Central',
+                            password: '1234' // ASEGURAMOS QUE SEA 1234
+                        });
+                        console.log("Contraseña de admin actualizada a 1234");
+                    } else {
+                        // Si no existe, lo creamos con 1234
+                        await push(ref(db, 'users'), { 
+                            username: 'admin', 
+                            password: '1234', // CONTRASEÑA NUEVA
+                            role: 'admin', 
+                            phone: '59161348083', 
+                            address: 'Oficina Central' 
+                        });
+                        console.log("Usuario admin creado con contraseña 1234");
+                    }
+
+                    // Iniciar en Landing
+                    app.navigate('landing');
+                } catch (err) {
+                    console.error("Error iniciando app:", err);
+                    app.ui.toast("Error al conectar con Firebase", "error");
+                }
+            },
+
+            // Navegación (Router simple)
+            navigate: (viewId) => {
+                // Limpiar listeners anteriores para evitar duplicados o procesamiento innecesario
+                app.detachListeners();
+
+                // Ocultar todas las secciones
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                
+                // Mostrar la deseada
+                const target = document.getElementById(viewId + '-view');
+                if (target) target.classList.add('active');
+
+                // Acciones específicas por vista
+                if (viewId === 'shop') app.products.renderShop();
+                if (viewId === 'dashboard') {
+                    if (!app.currentUser) {
+                        app.navigate('login');
+                        app.ui.toast("Debes iniciar sesión", "error");
+                    } else {
+                        app.products.renderDashboard();
+                    }
+                }
+                
+                // Scroll arriba
+                window.scrollTo(0, 0);
+            },
+
+            detachListeners: () => {
+                // Función para limpiar listeners de Firebase cuando cambiamos de vista
+                // En este ejemplo simple, los listeners se sobrescriben, pero es buena práctica limpiar.
+            },
+
+            auth: {
+                login: async () => {
+                    const u = document.getElementById('login-user').value;
+                    const p = document.getElementById('login-pass').value;
+
+                    if (!u || !p) return app.ui.toast("Completa los campos", "error");
+
+                    try {
+                        const usersRef = ref(db, 'users');
+                        const snapshot = await get(usersRef);
+                        
+                        let foundUser = null;
+                        let foundKey = null;
+
+                        snapshot.forEach((childSnapshot) => {
+                            const user = childSnapshot.val();
+                            if (user.username === u && user.password === p) {
+                                foundUser = user;
+                                foundKey = childSnapshot.key;
+                            }
+                        });
+
+                        if (foundUser) {
+                            // Añadir el ID de Firebase al objeto usuario
+                            app.currentUser = { ...foundUser, id: foundKey };
+                            app.ui.updateNav(true, app.currentUser.role);
+                            app.navigate('dashboard');
+                            app.ui.toast(`Bienvenido, ${app.currentUser.username}`, "success");
+                            
+                            // Cargar datos del perfil en el form
+                            document.getElementById('profile-phone').value = app.currentUser.phone || '';
+                            document.getElementById('profile-address').value = app.currentUser.address || '';
+                        } else {
+                            app.ui.toast("Credenciales incorrectas", "error");
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        app.ui.toast("Error de conexión", "error");
+                    }
+                },
+                
+                logout: () => {
+                    app.currentUser = null;
+                    app.ui.updateNav(false);
+                    app.navigate('landing');
+                    app.ui.toast("Sesión cerrada", "success");
+                },
+
+                updateProfile: async () => {
+                    if (!app.currentUser) return;
+                    const phone = document.getElementById('profile-phone').value;
+                    const address = document.getElementById('profile-address').value;
+
+                    const updates = {};
+                    updates[`/users/${app.currentUser.id}/phone`] = phone;
+                    updates[`/users/${app.currentUser.id}/address`] = address;
+
+                    try {
+                        await update(ref(db), updates);
+                        app.currentUser.phone = phone;
+                        app.currentUser.address = address;
+                        app.ui.toast("Perfil actualizado", "success");
+                    } catch(e) {
+                        app.ui.toast("Error al actualizar perfil", "error");
+                    }
+                },
+
+                updatePassword: async () => {
+                    const current = document.getElementById('pass-current').value;
+                    const newPass = document.getElementById('pass-new').value;
+
+                    if (current !== app.currentUser.password) return app.ui.toast("Contraseña actual incorrecta", "error");
+                    if (newPass.length < 4) return app.ui.toast("La contraseña debe tener al menos 4 caracteres", "error");
+
+                    try {
+                        await update(ref(db, `/users/${app.currentUser.id}`), { password: newPass });
+                        app.currentUser.password = newPass;
+                        
+                        document.getElementById('pass-current').value = '';
+                        document.getElementById('pass-new').value = '';
+                        app.ui.toast("Contraseña cambiada con éxito", "success");
+                    } catch(e) {
+                        app.ui.toast("Error al cambiar contraseña", "error");
+                    }
+                }
+            },
+
+            admin: {
+                createSeller: async () => {
+                    const u = document.getElementById('new-seller-user').value;
+                    const p = document.getElementById('new-seller-pass').value;
+
+                    if (!u || !p) return app.ui.toast("Ingresa usuario y contraseña", "error");
+
+                    try {
+                        // Verificar si existe primero
+                        const snapshot = await get(ref(db, 'users'));
+                        let exists = false;
+                        snapshot.forEach(child => {
+                            if (child.val().username === u) exists = true;
+                        });
+
+                        if (exists) {
+                            app.ui.toast("El usuario ya existe", "error");
+                            return;
+                        }
+
+                        await push(ref(db, 'users'), { 
+                            username: u, 
+                            password: p, 
+                            role: 'seller', 
+                            phone: '', 
+                            address: '' 
+                        });
+                        
+                        app.ui.toast("Vendedor creado exitosamente", "success");
+                        document.getElementById('new-seller-user').value = '';
+                        document.getElementById('new-seller-pass').value = '';
+                        // La lista se actualizará sola por el listener
+                    } catch (e) {
+                        console.error(e);
+                        app.ui.toast("Error al crear usuario", "error");
+                    }
+                },
+                renderSellersList: () => {
+                    // Listener en tiempo real para la lista de vendedores
+                    onValue(ref(db, 'users'), (snapshot) => {
+                        const list = document.getElementById('sellers-list-ul');
+                        list.innerHTML = '';
+                        snapshot.forEach((childSnapshot) => {
+                            const u = childSnapshot.val();
+                            if (u.role !== 'admin') {
+                                const li = document.createElement('li');
+                                li.textContent = `👤 ${u.username} (${u.phone || 'Sin telf.'})`;
+                                list.appendChild(li);
+                            }
+                        });
+                    });
+                }
+            },
+
+            products: {
+                // Cache local de productos para filtrado
+                allProductsCache: [],
+
+                renderShop: () => {
+                    const container = document.getElementById('shop-container');
+                    
+                    // Listener en tiempo real para la tienda
+                    onValue(ref(db, 'products'), (snapshot) => {
+                        container.innerHTML = '';
+                        const data = snapshot.val();
+                        
+                        if (!data) {
+                            document.getElementById('shop-empty').style.display = 'block';
+                            return;
+                        }
+
+                        // Convertir objeto a array y guardar en caché
+                        app.products.allProductsCache = Object.keys(data).map(key => ({
+                            id: key,
+                            ...data[key]
+                        }));
+
+                        // Aplicar filtros
+                        const deptFilter = document.getElementById('filter-dept').value;
+                        const catFilter = document.getElementById('filter-cat').value;
+
+                        const filtered = app.products.allProductsCache.filter(p => {
+                            const matchDept = deptFilter === 'Todos' || p.dept === deptFilter;
+                            const matchCat = catFilter === 'Todos' || p.cat === catFilter;
+                            return matchDept && matchCat;
+                        });
+
+                        if (filtered.length === 0) {
+                            document.getElementById('shop-empty').style.display = 'block';
+                        } else {
+                            document.getElementById('shop-empty').style.display = 'none';
+                            filtered.forEach(p => app.products.createProductCard(p, container));
+                        }
+                    });
+                },
+
+                createProductCard: (p, container) => {
+                    const card = document.createElement('div');
+                    card.className = 'product-card';
+                    const imgSrc = p.image || `https://picsum.photos/seed/${p.id}/300/300.jpg`;
+                    
+                    card.innerHTML = `
+                        <img src="${imgSrc}" class="product-img" alt="${p.name}">
+                        <div class="product-info">
+                            <div class="product-badges">
+                                <span class="badge dept">${p.dept}</span>
+                                <span class="badge cat">${p.cat}</span>
+                            </div>
+                            <h4 class="product-title">${p.name}</h4>
+                            <div class="product-price">Bs ${p.price}</div>
+                            <button class="btn-contact-seller" onclick="window.app.products.showContactInfo('${p.sellerId}')">
+                                📱 Contactar Vendedor
+                            </button>
+                            <div id="contact-box-${p.sellerId}" class="contact-info-box"></div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                },
+
+                showContactInfo: async (sellerId) => {
+                    const box = document.getElementById(`contact-box-${sellerId}`);
+                    if(box.classList.contains('show')) {
+                        box.classList.remove('show');
+                        setTimeout(() => box.style.display = 'none', 300);
+                        return;
+                    }
+
+                    box.style.display = 'block';
+                    box.innerHTML = '<small>Cargando...</small>';
+                    
+                    try {
+                        const snapshot = await get(ref(db, 'users/' + sellerId));
+                        const seller = snapshot.val();
+
+                        if (seller) {
+                            box.innerHTML = `
+                                <p><strong>Vendedor:</strong> ${seller.username}</p>
+                                <p><strong>Teléfono:</strong> ${seller.phone || 'No especificado'}</p>
+                                <p><strong>Ubicación:</strong> ${seller.address || 'No especificado'}</p>
+                                ${seller.phone ? `<a href="https://wa.me/${seller.phone}" target="_blank" class="whatsapp-btn" style="font-size:0.8rem; margin-top:5px;">Enviar WhatsApp</a>` : ''}
+                            `;
+                        } else {
+                            box.innerHTML = '<p>Información de contacto no disponible.</p>';
+                        }
+                        box.classList.add('show');
+                    } catch(e) {
+                        box.innerHTML = '<p>Error al cargar datos.</p>';
+                    }
+                },
+
+                renderDashboard: () => {
+                    const isAdmin = app.currentUser.role === 'admin';
+                    document.getElementById('profile-panel').style.display = isAdmin ? 'none' : 'block';
+                    document.getElementById('admin-panel').style.display = isAdmin ? 'block' : 'none';
+                    
+                    if (isAdmin) app.admin.renderSellersList();
+
+                    // Listener en tiempo real para el dashboard
+                    onValue(ref(db, 'products'), (snapshot) => {
+                        const tbody = document.getElementById('my-products-body');
+                        tbody.innerHTML = '';
+                        
+                        const data = snapshot.val();
+                        
+                        if (!data) {
+                            document.getElementById('dash-empty').style.display = 'block';
+                            document.getElementById('my-products-table').style.display = 'none';
+                            return;
+                        }
+
+                        const allProducts = Object.keys(data).map(key => ({
+                            id: key,
+                            ...data[key]
+                        }));
+
+                        // El admin ve todos, el vendedor solo los suyos
+                        const myProducts = isAdmin 
+                            ? allProducts 
+                            : allProducts.filter(p => p.sellerId === app.currentUser.id);
+
+                        if (myProducts.length === 0) {
+                            document.getElementById('dash-empty').style.display = 'block';
+                            document.getElementById('my-products-table').style.display = 'none';
+                        } else {
+                            document.getElementById('dash-empty').style.display = 'none';
+                            document.getElementById('my-products-table').style.display = 'table';
+
+                            myProducts.forEach(p => {
+                                const tr = document.createElement('tr');
+                                const imgSrc = p.image ? `<img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:4px;">` : '';
+                                tr.innerHTML = `
+                                    <td>${imgSrc}</td>
+                                    <td>
+                                        <strong>${p.name}</strong><br>
+                                        <small>${p.dept} - ${p.cat}</small>
+                                    </td>
+                                    <td>Bs ${p.price}</td>
+                                    <td>
+                                        <button class="btn-edit" onclick="window.app.products.edit('${p.id}')">Editar</button>
+                                        <button class="btn-delete" onclick="window.app.products.delete('${p.id}')">Borrar</button>
+                                    </td>
+                                `;
+                                tbody.appendChild(tr);
+                            });
+                        }
+                    });
+                },
+
+                openModal: (mode = 'add') => {
+                    document.getElementById('modal-title').textContent = mode === 'add' ? 'Agregar Ropa' : 'Editar Ropa';
+                    document.getElementById('product-modal').classList.add('active');
+                    if (mode === 'add') {
+                        document.getElementById('prod-id').value = '';
+                        document.getElementById('prod-name').value = '';
+                        document.getElementById('prod-price').value = '';
+                        document.getElementById('prod-img-data').value = '';
+                        document.getElementById('img-preview').style.display = 'none';
+                        document.getElementById('prod-img-file').value = '';
+                    }
+                },
+
+                closeModal: () => {
+                    document.getElementById('product-modal').classList.remove('active');
+                },
+
+                handleImageUpload: (input) => {
+                    if (input.files && input.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            document.getElementById('img-preview').src = e.target.result;
+                            document.getElementById('img-preview').style.display = 'block';
+                            document.getElementById('prod-img-data').value = e.target.result; // Base64
+                        }
+                        reader.readAsDataURL(input.files[0]);
+                    }
+                },
+
+                save: async () => {
+                    const idInput = document.getElementById('prod-id').value;
+                    const name = document.getElementById('prod-name').value;
+                    const price = document.getElementById('prod-price').value;
+                    const dept = document.getElementById('prod-dept').value;
+                    const cat = document.getElementById('prod-cat').value;
+                    const image = document.getElementById('prod-img-data').value;
+
+                    if (!name || !price) return app.ui.toast("Nombre y precio son obligatorios", "error");
+
+                    const productData = {
+                        name,
+                        price,
+                        dept,
+                        cat,
+                        image,
+                        sellerId: app.currentUser.id
+                    };
+
+                    try {
+                        if (idInput) {
+                            // Editar existente
+                            await update(ref(db, 'products/' + idInput), productData);
+                            app.ui.toast("Producto actualizado", "success");
+                        } else {
+                            // Nuevo
+                            await push(ref(db, 'products'), productData);
+                            app.ui.toast("Producto agregado", "success");
+                        }
+                        app.products.closeModal();
+                        // No necesitamos llamar a renderDashboard, el listener lo hará automáticamente
+                    } catch (e) {
+                        console.error(e);
+                        app.ui.toast("Error al guardar (¿Imagen muy grande?)", "error");
+                    }
+                },
+
+                edit: async (id) => {
+                    const snapshot = await get(ref(db, 'products/' + id));
+                    const p = snapshot.val();
+                    if (!p) return;
+
+                    app.products.openModal('edit');
+                    document.getElementById('prod-id').value = id;
+                    document.getElementById('prod-name').value = p.name;
+                    document.getElementById('prod-price').value = p.price;
+                    document.getElementById('prod-dept').value = p.dept;
+                    document.getElementById('prod-cat').value = p.cat;
+                    
+                    if (p.image) {
+                        document.getElementById('img-preview').src = p.image;
+                        document.getElementById('img-preview').style.display = 'block';
+                        document.getElementById('prod-img-data').value = p.image;
+                    }
+                },
+
+                delete: async (id) => {
+                    if (!confirm("¿Seguro que quieres eliminar este producto?")) return;
+                    await remove(ref(db, 'products/' + id));
+                    app.ui.toast("Producto eliminado", "success");
+                }
+            },
+
+            ui: {
+                toast: (msg, type = 'success') => {
+                    const el = document.getElementById('toast');
+                    el.textContent = msg;
+                    el.className = `toast ${type} show`;
+                    setTimeout(() => el.classList.remove('show'), 3000);
+                },
+                updateNav: (isLoggedIn, role = 'seller') => {
+                    if (isLoggedIn) {
+                        document.getElementById('nav-login').style.display = 'none';
+                        document.getElementById('nav-logout').style.display = 'block';
+                        document.getElementById('nav-dashboard').style.display = 'block';
+                    } else {
+                        document.getElementById('nav-login').style.display = 'block';
+                        document.getElementById('nav-logout').style.display = 'none';
+                        document.getElementById('nav-dashboard').style.display = 'none';
+                    }
+                }
+            }
+        };
+
+        // Exponer app al scope global para que los onclick de HTML funcionen
+        window.app = app;
+
+        // Iniciar App cuando cargue el DOM
+        document.addEventListener('DOMContentLoaded', app.init);
+    </script>
+</body>
+</html>
